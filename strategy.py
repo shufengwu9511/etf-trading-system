@@ -24,6 +24,7 @@ from config import (
     MA20_STOP_LOSS_RATIO,
     # 宽基底仓专用 (兜底止损 + 减仓比例)
     CORE_STOP_LOSS_THRESHOLD, CORE_STOP_LOSS_PANIC_THRESHOLD, CORE_REDUCE_RATIO,
+    CORE_SMALL_POS_CLEAR_THRESHOLD, CORE_SMALL_POS_ACTION,
     MIN_TRADE_AMOUNT,
     # 观察仓阈值
     MIN_POSITION_VALUE,
@@ -35,7 +36,7 @@ from config import (
     PANIC_NORTH_TURNOVER_RATIO, PANIC_NORTH_MA_DAYS,
     PANIC_LIMIT_DOWN_COUNT, PANIC_VOLUME_RATIO, PANIC_TRIGGER_COUNT,
     # 标的
-    CORE_ETFS, SATELLITE_ETFS, preferred_buy_code,
+    CORE_ETFS, SATELLITE_ETFS, preferred_buy_code, find_etf_by_fund_code,
     # 资金
     TOTAL_CAPITAL, SINGLE_ETF_MAX_RATIO,
 )
@@ -237,10 +238,23 @@ def check_core_etf_signals(holdings=None):
                 reason = (f"{bias_reason}; 仓位已达目标 (现持¥{current_amount:,.0f}/目标¥{target_amount:,.0f})")
         elif bias == "bearish":
             if current_amount > 0:
-                direction = "reduce"
-                amount = round(current_amount * CORE_REDUCE_RATIO, 2)
-                reason = (f"{bias_reason}; 现持¥{current_amount:,.0f}, "
-                          f"建议减仓{CORE_REDUCE_RATIO:.0%} (约¥{amount:,.0f})")
+                # 小额持仓 (2026-11-30): 看空时若剩余市值低于阈值, 不再每天重复挂
+                # 越减越小的"减30%"碎信号。按配置一次性清空或静默忽略。
+                if 0 < current_amount < CORE_SMALL_POS_CLEAR_THRESHOLD:
+                    if CORE_SMALL_POS_ACTION == "clear":
+                        direction = "sell"
+                        amount = round(current_amount, 2)
+                        reason = (f"{bias_reason}; 现持¥{current_amount:,.0f} < ¥{CORE_SMALL_POS_CLEAR_THRESHOLD:,.0f}, "
+                                  f"小额一次性清仓 (不再逐日小额减仓)")
+                    else:  # ignore
+                        direction, amount = "hold", 0.0
+                        reason = (f"{bias_reason}; 现持¥{current_amount:,.0f} < ¥{CORE_SMALL_POS_CLEAR_THRESHOLD:,.0f}, "
+                                  f"小额持仓按配置忽略减仓提醒")
+                else:
+                    direction = "reduce"
+                    amount = round(current_amount * CORE_REDUCE_RATIO, 2)
+                    reason = (f"{bias_reason}; 现持¥{current_amount:,.0f}, "
+                              f"建议减仓{CORE_REDUCE_RATIO:.0%} (约¥{amount:,.0f})")
             else:
                 direction, amount = "hold", 0.0
                 reason = f"{bias_reason}; 当前无持仓, 暂时观望 (不建议新建仓)"
@@ -560,9 +574,13 @@ def check_rotation_signals(holdings):
         target_mv = TOTAL_CAPITAL * SINGLE_ETF_MAX_RATIO
         if mv < target_mv * 0.5:
             # 仓位不足 (不到目标的一半), 生成补仓买入信号
+            # 补仓同样是"新钱买入", 需显示低费率替代份额代码(2026-11-30 修复):
+            # 持仓 h 可能是老A类码, 反查标的配置后取 preferred_buy_code; 反查不到则回落原码。
+            _topup_etf = find_etf_by_fund_code(h["fund_code"])
+            _topup_code = preferred_buy_code(_topup_etf) if _topup_etf else h["fund_code"]
             buy_signals.append({
                 "etf_code": h["etf_code"],
-                "fund_code": h["fund_code"],
+                "fund_code": _topup_code,
                 "name": h["name"],
                 "category": h["category"],
                 "direction": "buy",

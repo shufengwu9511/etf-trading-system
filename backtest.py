@@ -40,9 +40,9 @@ MA20_WINDOW = 20
 BT_MA20_RULES = os.environ.get("BT_MA20_RULES", "1") != "0"
 
 # 单只卫星ETF建仓金额上限 (占总资金比例), None = 不限额(老口径)
-#   实盘 strategy/portfolio 用 SINGLE_ETF_MAX_RATIO(当前 12%) 约束单笔买入,
+#   实盘 strategy/portfolio 用 SINGLE_ETF_MAX_RATIO(2026-11-30起 16%=32万) 约束单笔买入,
 #   而回测原先按 sat_amount/ROTATION_HOLD_COUNT 直接满配, 没有这个约束。
-#   结果: 60%卫星+3只 时回测假设每只40万, 实盘单笔封顶16万 → 回测高估收益。
+#   结果: 60%卫星+3只 时回测假设每只40万, 实盘单笔封顶低于此 → 回测高估收益。
 #   用到本开关的脚本把 BT_SINGLE_MAX_RATIO 设成实盘值即可对齐执行口径。
 BT_SINGLE_MAX_RATIO = None
 

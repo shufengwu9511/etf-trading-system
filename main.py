@@ -116,7 +116,8 @@ def run_daily():
         core_signals = check_core_etf_signals(holdings)
         for sig in core_signals:
             d = {"buy": "🟢买入", "sell": "🔴卖出", "reduce": "🟡减仓", "hold": "⚪持有"}
-            print(f"    {d.get(sig['direction'], sig['direction'])} {sig['name']}: {sig['reason']}")
+            print(f"    {d.get(sig['direction'], sig['direction'])} {sig['name']} "
+                  f"({sig.get('fund_code','')}): {sig['reason']}")
     except Exception as e:
         print(f"  [ERROR] 宽基信号失败: {e}")
         core_signals = []
@@ -128,9 +129,11 @@ def run_daily():
         buy_list = rotation_result.get("buy", [])
         sell_list = rotation_result.get("sell", [])
         if buy_list:
-            print(f"    🟢 建议申购: {', '.join(s['name'] for s in buy_list)}")
+            buy_desc = ", ".join("{}({})".format(s["name"], s.get("fund_code", "")) for s in buy_list)
+            print(f"    🟢 建议申购: {buy_desc}")
         if sell_list:
-            print(f"    🔴 建议赎回: {', '.join(s['name'] for s in sell_list)}")
+            sell_desc = ", ".join("{}({})".format(s["name"], s.get("fund_code", "")) for s in sell_list)
+            print(f"    🔴 建议赎回: {sell_desc}")
         if not buy_list and not sell_list:
             print("    ⚪ 无轮动信号")
     except Exception as e:
@@ -151,7 +154,8 @@ def run_daily():
                                           momentum_top_codes=momentum_top_codes)
         if stop_signals:
             for sig in stop_signals:
-                print(f"    {'🚨' if sig['priority']=='urgent' else '🔴'} {sig['name']}: {sig['reason']}")
+                print(f"    {'🚨' if sig['priority']=='urgent' else '🔴'} {sig['name']} "
+                      f"({sig.get('fund_code','')}): {sig['reason']}")
         else:
             print("    ✅ 无止盈止损触发")
     except Exception as e:

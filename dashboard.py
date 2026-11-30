@@ -1177,6 +1177,7 @@ def generate_html(data):
                 cards += f'''
         <div style="flex:1;min-width:280px;background:{bg};border-left:4px solid {border};border-radius:8px;padding:14px 16px">
             <div style="font-weight:600;color:#374151;margin-bottom:6px">{icon} {a['name']} <span style="color:{border}">({tag})</span></div>
+            <div style="font-size:12px;color:#6b7280;margin-bottom:4px">基金代码 <span style="font-family:monospace;font-weight:600;color:#374151">{a.get('fund_code','')}</span></div>
             <div style="font-size:22px;font-weight:700;color:{border}">{a['ratio']*100:.1f}%</div>
             <div style="font-size:12px;color:#6b7280;margin-top:4px">占总资金 (市值 ¥{a['market_value']:,.0f})</div>
             <div style="font-size:12px;color:#6b7280">盈亏 <span style="font-weight:600">{"-" if (a['profit_pct'] or 0) < 0 else "+"}{abs(a['profit_pct'] or 0):.2f}%</span></div>
@@ -1216,6 +1217,7 @@ def generate_html(data):
         <tr>
             <td style="padding:8px 12px;color:#6b7280">{s.get('signal_date','')}</td>
             <td style="padding:8px 12px">{dir_icon} {s.get('name','')}</td>
+            <td style="padding:8px 12px;color:#6b7280;font-family:monospace">{s.get('fund_code','')}</td>
             <td style="padding:8px 12px;color:#6b7280">{type_label}</td>
             <td style="padding:8px 12px">{s.get('reason','')}</td>
         </tr>'''
@@ -1692,8 +1694,8 @@ def generate_html(data):
         <h3 style="margin-bottom:12px;font-size:16px;color:#374151">📋 历史信号</h3>
         <div style="overflow-x:auto">
             <table style="width:100%">
-                <thead><tr><th>日期</th><th>标的</th><th>类型</th><th>原因</th></tr></thead>
-                <tbody>{recent_signal_items if recent_signal_items else '<tr><td colspan="4" style="padding:20px;text-align:center;color:#9ca3af">暂无历史信号</td></tr>'}</tbody>
+                <thead><tr><th>日期</th><th>标的</th><th>基金代码</th><th>类型</th><th>原因</th></tr></thead>
+                <tbody>{recent_signal_items if recent_signal_items else '<tr><td colspan="5" style="padding:20px;text-align:center;color:#9ca3af">暂无历史信号</td></tr>'}</tbody>
             </table>
         </div>
     </div>
